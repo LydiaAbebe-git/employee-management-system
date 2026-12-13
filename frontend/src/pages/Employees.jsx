@@ -1,150 +1,36 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { api, dateLabel, initials } from '../lib/api';
 
 function Employees() {
-  const [employees, setEmployees] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [department, setDepartment] = useState('');
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    fetch('http://localhost:5000/api/employees')
-      .then((response) => response.json())
-      .then((data) => {
-        setEmployees(data);
-      })
-      .catch((error) => {
-        console.error('Error fetching employees:', error);
-      });
-  }, []);
-
-  const filteredEmployees = employees.filter((employee) => {
-    const fullName =
-      `${employee.FirstName} ${employee.LastName}`.toLowerCase();
-
-    const email = employee.Email?.toLowerCase() || '';
-
-    const matchesSearch =
-      fullName.includes(searchTerm.toLowerCase()) ||
-      email.includes(searchTerm.toLowerCase());
-
-    const matchesDepartment =
-      department === '' || employee.Department === department;
-
-    return matchesSearch && matchesDepartment;
-  });
-
-  return (
-    <div className="employees-page">
-      <div className="page-header">
-        <div>
-          <h1>Employees</h1>
-          <p>Manage your company employees</p>
-        </div>
-
-        <Link to="/add-employee">
-          Add Employee
-        </Link>
-      </div>
-
-      <div className="employee-filters">
-        <input
-          type="text"
-          placeholder="Search employees..."
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-        />
-
-        <select
-          value={department}
-          onChange={(event) => setDepartment(event.target.value)}
-        >
-          <option value="">All Departments</option>
-          <option value="IT">IT</option>
-          <option value="HR">Human Resources</option>
-          <option value="Finance">Finance</option>
-        </select>
-      </div>
-
-      <div className="employee-table">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Department</th>
-              <th>Position</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredEmployees.map((employee) => (
-              <tr key={employee.EmployeeID}>
-                <td>
-                  {employee.FirstName} {employee.LastName}
-                </td>
-
-                <td>{employee.Email}</td>
-
-                <td>{employee.Department}</td>
-
-                <td>{employee.Position}</td>
-
-                <td>
-                  <button
-                    onClick={() =>
-                      navigate(`/employees/${employee.EmployeeID}`)
-                    }
-                  >
-                    Edit
-                  </button>
-
-                  <button
-  onClick={async () => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${employee.FirstName} ${employee.LastName}?`
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `http://localhost:5000/api/employees/${employee.EmployeeID}`,
-        {
-          method: 'DELETE',
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to delete employee');
-      }
-
-      setEmployees(
-        employees.filter(
-          (item) => item.EmployeeID !== employee.EmployeeID
-        )
-      );
-
-      alert('Employee deleted successfully!');
-    } catch (error) {
-      console.error('Error deleting employee:', error);
-      alert('Failed to delete employee.');
-    }
-  }}
->
-  Delete
-</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate(); const location = useLocation();
+  const [employees, setEmployees] = useState([]); const [departments, setDepartments] = useState([]); const [positions, setPositions] = useState([]); const [pagination, setPagination] = useState({ page: 1, pageSize: 10, total: 0, totalPages: 0 });
+  const [search, setSearch] = useState(params.get('search') || ''); const [status, setStatus] = useState(''); const [departmentId, setDepartmentId] = useState(params.get('departmentId') || ''); const [position, setPosition] = useState(''); const [sort, setSort] = useState('name'); const [direction, setDirection] = useState('asc');
+  const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState(() => location.state?.notice || ''); const [deleting, setDeleting] = useState(null);
+  useEffect(() => { Promise.all([api('/departments'), api('/positions')]).then(([teams, roles]) => { setDepartments(teams); setPositions(roles); }).catch((e) => setError(e.message)); }, []);
+  const load = useCallback(async (page = 1) => {
+    setLoading(true); setError('');
+    try { const query = new URLSearchParams({ page, pageSize: 10, sort, direction }); if (search.trim()) query.set('search', search.trim()); if (status) query.set('status', status); if (departmentId) query.set('departmentId', departmentId); if (position) query.set('position', position); const result = await api(`/employees?${query}`); setEmployees(result.data); setPagination(result.pagination); }
+    catch (e) { setError(e.message); } finally { setLoading(false); }
+  }, [search, status, departmentId, position, sort, direction]);
+  useEffect(() => { const timer = setTimeout(() => load(1), 250); return () => clearTimeout(timer); }, [load]);
+  useEffect(() => { if (location.state?.notice) navigate(location.pathname + location.search, { replace: true, state: null }); }, [location.state, location.pathname, location.search, navigate]);
+  const chooseSort = (column) => { if (sort === column) setDirection(direction === 'asc' ? 'desc' : 'asc'); else { setSort(column); setDirection('asc'); } };
+  const remove = async (person) => { if (!window.confirm(`Delete ${person.FirstName} ${person.LastName}? This action cannot be undone.`)) return; setDeleting(person.EmployeeID); setError(''); setNotice(''); try { const result = await api(`/employees/${person.EmployeeID}`, { method: 'DELETE' }); setNotice(result.message); await load(Math.max(1, pagination.page - (employees.length === 1 && pagination.page > 1 ? 1 : 0))); } catch (e) { setError(e.message); } finally { setDeleting(null); } };
+  const sortMark = (column) => sort === column ? (direction === 'asc' ? ' ↑' : ' ↓') : '';
+  return <div className="employees-page page-enter">
+    <section className="page-intro"><div><span className="eyebrow blue-text">YOUR ORGANIZATION</span><h2>People directory</h2><p>One place for the people who make your organization work.</p></div><Link to="/add-employee" className="button button-primary"><span>＋</span> Add employee</Link></section>
+    {(error || notice) && <div className={`alert ${error ? 'alert-error' : 'alert-success'}`}>{error || notice}<button onClick={() => { setError(''); setNotice(''); }} aria-label="Dismiss message">×</button></div>}
+    <section className="directory-card"><div className="directory-toolbar"><div className="toolbar-search"><span>⌕</span><input value={search} onChange={(e) => { setSearch(e.target.value); setParams(e.target.value ? { search: e.target.value } : {}); }} placeholder="Search name, email or role…" aria-label="Search employees"/></div><div className="filter-controls"><label className="select-wrap"><span>Department</span><select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}><option value="">All departments</option>{departments.map((d) => <option key={d.DepartmentID} value={d.DepartmentID}>{d.DepartmentName}</option>)}</select></label><label className="select-wrap"><span>Position</span><select value={position} onChange={(e) => setPosition(e.target.value)}><option value="">All positions</option>{positions.map((title) => <option key={title} value={title}>{title}</option>)}</select></label><label className="select-wrap"><span>Status</span><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></select></label></div></div>
+      <div className="directory-summary"><strong>{pagination.total} {pagination.total === 1 ? 'person' : 'people'}</strong><span>in your directory</span></div>
+      <div className="table-scroll"><table className="directory-table"><thead><tr><th><button onClick={() => chooseSort('name')}>EMPLOYEE{sortMark('name')}</button></th><th><button onClick={() => chooseSort('department')}>DEPARTMENT{sortMark('department')}</button></th><th><button onClick={() => chooseSort('position')}>POSITION{sortMark('position')}</button></th><th><button onClick={() => chooseSort('hireDate')}>START DATE{sortMark('hireDate')}</button></th><th><button onClick={() => chooseSort('status')}>STATUS{sortMark('status')}</button></th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
+      {!loading && employees.map((person, index) => <tr key={person.EmployeeID}><td><Link to={`/employees/${person.EmployeeID}`} className="employee-cell"><span className={`person-avatar avatar-${index % 5}`}>{initials(person.FirstName, person.LastName)}</span><span><strong>{person.FirstName} {person.LastName}</strong><small>{person.Email}</small></span></Link></td><td><span className="table-department">{person.Department}</span></td><td>{person.Position}</td><td>{dateLabel(person.HireDate)}</td><td><span className={`status-badge ${person.Status === 'Active' ? 'status-active' : 'status-inactive'}`}><i/>{person.Status}</span></td><td><div className="row-actions"><Link to={`/employees/${person.EmployeeID}`} aria-label={`Edit ${person.FirstName}`} title="View and edit">↗</Link><button onClick={() => remove(person)} disabled={deleting === person.EmployeeID} aria-label={`Delete ${person.FirstName}`} title="Delete">{deleting === person.EmployeeID ? '…' : '×'}</button></div></td></tr>)}
+      {loading && <tr><td colSpan="6"><div className="table-loading"><span className="spinner"/>Loading your people…</div></td></tr>}
+      {!loading && !employees.length && <tr><td colSpan="6"><div className="empty-state"><span className="empty-icon">♙</span><strong>{search || status || departmentId || position ? 'No matching people' : 'Your directory is ready'}</strong><p>{search || status || departmentId || position ? 'Try adjusting your search or filters.' : 'Add your first employee to get started.'}</p>{!search && !status && !departmentId && !position && <Link to="/add-employee" className="button button-secondary">Add employee</Link>}</div></td></tr>}
+      </tbody></table></div>
+      <div className="pagination"><span>Showing {pagination.total ? (pagination.page - 1) * pagination.pageSize + 1 : 0}–{Math.min(pagination.page * pagination.pageSize, pagination.total)} of {pagination.total}</span><div><button onClick={() => load(pagination.page - 1)} disabled={pagination.page <= 1 || loading}>← <span>Previous</span></button><span className="page-count">Page {pagination.totalPages ? pagination.page : 0} of {pagination.totalPages}</span><button onClick={() => load(pagination.page + 1)} disabled={pagination.page >= pagination.totalPages || loading}><span>Next</span> →</button></div></div>
+    </section>
+  </div>;
 }
-
 export default Employees;

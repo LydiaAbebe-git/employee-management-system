@@ -1,136 +1,21 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api, dateLabel, initials } from '../lib/api';
 
 function EmployeeDetails() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    department: '',
-    position: '',
-  });
-
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch(`http://localhost:5000/api/employees/${id}`)
-      .then((response) => response.json())
-      .then((employee) => {
-        setFormData({
-          name: `${employee.FirstName} ${employee.LastName}`,
-          email: employee.Email,
-          department: employee.DepartmentName,
-          position: employee.Position,
-        });
-
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error('Error fetching employee:', error);
-        setLoading(false);
-      });
-  }, [id]);
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    try {
-      const response = await fetch(
-        `http://localhost:5000/api/employees/${id}`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(formData),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to update employee');
-      }
-
-      alert('Employee updated successfully!');
-      navigate('/employees');
-    } catch (error) {
-      console.error('Error updating employee:', error);
-      alert('Failed to update employee.');
-    }
-  };
-
-  if (loading) {
-    return <p>Loading employee...</p>;
-  }
-
-  return (
-    <div className="add-employee-page">
-      <h1>Edit Employee</h1>
-      <p>Update employee information.</p>
-
-      <form className="employee-form" onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label>Full Name</label>
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Department</label>
-          <select
-            name="department"
-            value={formData.department}
-            onChange={handleChange}
-            required
-          >
-            <option value="">Select department</option>
-            <option value="IT">IT</option>
-            <option value="HR">Human Resources</option>
-            <option value="Finance">Finance</option>
-          </select>
-        </div>
-
-        <div className="form-group">
-          <label>Position</label>
-          <input
-            type="text"
-            name="position"
-            value={formData.position}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <button type="submit">Save Changes</button>
-      </form>
-    </div>
-  );
+  const { id } = useParams(); const navigate = useNavigate(); const [departments, setDepartments] = useState([]); const [form, setForm] = useState(null); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
+  useEffect(() => { Promise.all([api(`/employees/${id}`), api('/departments')]).then(([person, teams]) => { setDepartments(teams); setForm({ firstName: person.FirstName, lastName: person.LastName, email: person.Email, departmentID: person.DepartmentID, position: person.Position, hireDate: String(person.HireDate).slice(0, 10), status: person.Status }); }).catch((e) => setError(e.message)).finally(() => setLoading(false)); }, [id]);
+  const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  const submit = async (event) => { event.preventDefault(); setSaving(true); setError(''); setNotice(''); try { const result = await api(`/employees/${id}`, { method: 'PUT', body: JSON.stringify({ ...form, departmentID: Number(form.departmentID) }) }); setNotice(result.message); } catch (e) { setError(e.message); } finally { setSaving(false); } };
+  const remove = async () => { if (!window.confirm(`Delete ${form.firstName} ${form.lastName}? This action cannot be undone.`)) return; try { await api(`/employees/${id}`, { method: 'DELETE' }); navigate('/employees', { state: { notice: 'Employee deleted successfully.' } }); } catch (e) { setError(e.message); } };
+  if (loading) return <div className="loading-panel page-loading"><span className="spinner"/>Loading employee profile…</div>;
+  if (!form) return <div className="form-page"><div className="alert alert-error">{error || 'Employee not found.'} <Link to="/employees">Back to people</Link></div></div>;
+  return <div className="form-page page-enter"><div className="breadcrumb"><Link to="/employees">People</Link><span>›</span><span>Employee profile</span></div>
+    <section className="profile-hero"><div className="profile-identity"><span className="profile-large-avatar">{initials(form.firstName, form.lastName)}</span><div><span className="eyebrow blue-text">EMPLOYEE PROFILE</span><h2>{form.firstName} {form.lastName}</h2><p>{form.position} <span>·</span> {departments.find((d) => d.DepartmentID === Number(form.departmentID))?.DepartmentName || ''}</p></div></div><span className={`status-badge ${form.status === 'Active' ? 'status-active' : 'status-inactive'}`}><i/>{form.status}</span></section>
+    {(error || notice) && <div className={`alert ${error ? 'alert-error' : 'alert-success'}`}>{error || notice}<button onClick={() => { setError(''); setNotice(''); }} aria-label="Dismiss">×</button></div>}
+    <form className="form-card" onSubmit={submit}><div className="form-card-heading"><span className="form-step">01</span><div><h3>Personal information</h3><p>Update contact details for this employee.</p></div></div><div className="form-grid"><label className="form-field"><span>First name <b>*</b></span><input name="firstName" value={form.firstName} onChange={change} maxLength="50" required/></label><label className="form-field"><span>Last name <b>*</b></span><input name="lastName" value={form.lastName} onChange={change} maxLength="50" required/></label><label className="form-field form-span"><span>Work email <b>*</b></span><input type="email" name="email" value={form.email} onChange={change} maxLength="100" required/></label></div><div className="form-divider"/><div className="form-card-heading"><span className="form-step">02</span><div><h3>Role &amp; employment</h3><p>Team, title and employment details.</p></div></div><div className="form-grid"><label className="form-field"><span>Department <b>*</b></span><select name="departmentID" value={form.departmentID} onChange={change} required>{departments.map((d) => <option key={d.DepartmentID} value={d.DepartmentID}>{d.DepartmentName}</option>)}</select></label><label className="form-field"><span>Job title <b>*</b></span><input name="position" value={form.position} onChange={change} maxLength="100" required/></label><label className="form-field"><span>Start date <b>*</b></span><input type="date" name="hireDate" value={form.hireDate} onChange={change} required/></label><label className="form-field"><span>Employment status</span><select name="status" value={form.status} onChange={change}><option>Active</option><option>Inactive</option></select></label></div>
+      <div className="profile-meta"><span>Employee ID <strong>EMP-{String(id).padStart(4, '0')}</strong></span><span>Start date <strong>{dateLabel(form.hireDate)}</strong></span></div><div className="form-actions"><button type="button" className="button button-danger-quiet" onClick={remove}>Delete employee</button><div><Link to="/employees" className="button button-quiet">Back to directory</Link><button type="submit" className="button button-primary" disabled={saving}>{saving ? <><span className="button-spinner"/> Saving…</> : 'Save changes'}</button></div></div>
+    </form>
+  </div>;
 }
-
 export default EmployeeDetails;

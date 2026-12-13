@@ -1,398 +1,108 @@
-\# Employee Management System
+# Northstar People
 
+A responsive employee management workspace built with React, Vite, Express, and Microsoft SQL Server. Northstar People works with the existing `EmployeeManagementDB` database and manages its `Employees` and `Departments` records.
 
+## What’s included
 
-A full-stack Employee Management System built with \*\*React, Node.js, Express, and Microsoft SQL Server\*\*.
+- **People dashboard** — database-backed workforce totals, active and inactive counts, department distribution, and recent hires.
+- **Employee directory** — search by name, email, or role; filter by department, job title, and employment status; sort columns and move through paginated results.
+- **Employee profiles** — create, view, update, and delete employee records, including department, hire date, and status.
+- **Department management** — add, rename, and remove departments, view team sizes, and prevent removal while employees are assigned.
+- **Workspace experience** — responsive collapsible navigation, global people search, recent-hire panel, loading and empty states, and clear error feedback.
+- **SQL Server API** — parameterized queries, server-side validation, duplicate-email handling, and database-backed aggregates.
 
+## Technology
 
+| Area | Technology |
+| --- | --- |
+| Frontend | React 19, Vite 8, React Router, CSS |
+| Backend | Node.js, Express 5 |
+| Database | Microsoft SQL Server, `mssql`, `msnodesqlv8` |
 
-The system allows administrators to manage employee records through a simple web interface, including adding, viewing, editing, searching, and deleting employees.
+## Requirements
 
+- Node.js 20.19+ or 22.12+
+- Microsoft SQL Server with `EmployeeManagementDB`
+- On Windows, ODBC Driver 17 for SQL Server and a Windows account with database access
 
+## Run locally
 
-\## Features
+### 1. Configure SQL Server
 
+The backend defaults to the original Windows-authenticated connection: server `LYDIA`, database `EmployeeManagementDB`. If your SQL Server uses another server or instance name, set `DB_CONNECTION_STRING` in the backend terminal before starting it:
 
-
-\* 📊 Employee management dashboard
-
-\* 👥 View all employees
-
-\* ➕ Add new employees
-
-\* ✏️ Edit employee information
-
-\* 🗑️ Delete employees
-
-\* 🔍 Search employees by name or email
-
-\* 🏢 Filter employees by department
-
-\* 🗄️ SQL Server database
-
-\* 🔗 REST API built with Express
-
-\* 💻 Responsive and clean user interface
-
-
-
-\## Technologies Used
-
-
-
-\### Frontend
-
-
-
-\* React
-
-\* Vite
-
-\* React Router
-
-\* CSS
-
-
-
-\### Backend
-
-
-
-\* Node.js
-
-\* Express.js
-
-\* CORS
-
-\* Microsoft SQL Server
-
-\* `mssql`
-
-\* `msnodesqlv8`
-
-
-
-\### Database
-
-
-
-\* Microsoft SQL Server
-
-\* SQL
-
-\* Stored Procedures
-
-\* Views
-
-\* Foreign Keys
-
-\* Relational Database Design
-
-
-
-\## Project Structure
-
-
-
-```text
-
-employee-management-system/
-
-│
-
-├── backend/
-
-│   ├── db.js
-
-│   ├── package.json
-
-│   ├── package-lock.json
-
-│   └── server.js
-
-│
-
-├── database/
-
-│   ├── 01\_CreateDatabase.sql
-
-│   ├── 02\_CreateTables.sql
-
-│   ├── 03\_InsertDepartments.sql
-
-│   ├── 04\_InsertEmployees.sql
-
-│   ├── 05\_Queries.sql
-
-│   ├── 06\_Views.sql
-
-│   └── 07\_StoredProcedures.sql
-
-│
-
-└── frontend/
-
-&#x20;   ├── src/
-
-&#x20;   │   ├── components/
-
-&#x20;   │   │   ├── Navbar.jsx
-
-&#x20;   │   │   ├── Sidebar.jsx
-
-&#x20;   │   │   └── StatCard.jsx
-
-&#x20;   │   │
-
-&#x20;   │   ├── pages/
-
-&#x20;   │   │   ├── AddEmployee.jsx
-
-&#x20;   │   │   ├── Dashboard.jsx
-
-&#x20;   │   │   ├── EmployeeDetails.jsx
-
-&#x20;   │   │   └── Employees.jsx
-
-&#x20;   │   │
-
-&#x20;   │   ├── App.jsx
-
-&#x20;   │   ├── main.jsx
-
-&#x20;   │   └── style.css
-
-&#x20;   │
-
-&#x20;   ├── package.json
-
-&#x20;   └── vite.config.js
-
+```powershell
+$env:DB_CONNECTION_STRING = 'Driver={ODBC Driver 17 for SQL Server};Server=YOUR_SERVER_OR_INSTANCE;Database=EmployeeManagementDB;Trusted_Connection=Yes;'
 ```
 
+Use the authentication method configured for your SQL Server. Keep connection details private and never commit credentials.
 
+### 2. Start the API
 
-\## Database
-
-
-
-The system uses \*\*EmployeeManagementDB\*\* in Microsoft SQL Server.
-
-
-
-\### Main Tables
-
-
-
-\* `Employees`
-
-\* `Departments`
-
-
-
-Each employee is connected to a department using a foreign key relationship.
-
-
-
-The database also includes:
-
-
-
-\* Sample employee data
-
-\* SQL queries
-
-\* Views
-
-\* Stored procedures
-
-
-
-\## REST API
-
-
-
-The Express backend provides the following endpoints:
-
-
-
-| Method | Endpoint             | Description        |
-
-| ------ | -------------------- | ------------------ |
-
-| GET    | `/api/employees`     | Get all employees  |
-
-| GET    | `/api/employees/:id` | Get one employee   |
-
-| POST   | `/api/employees`     | Add an employee    |
-
-| PUT    | `/api/employees/:id` | Update an employee |
-
-| DELETE | `/api/employees/:id` | Delete an employee |
-
-
-
-\## How to Run
-
-
-
-\### 1. Clone the repository
-
-
-
-```bash
-
-git clone https://github.com/LydiaAbebe-git/employee-management-system.git
-
-cd employee-management-system
-
-```
-
-
-
-\### 2. Set up the database
-
-
-
-Open \*\*SQL Server Management Studio\*\* and run the SQL files in the `database` folder in order:
-
-
-
-```text
-
-01\_CreateDatabase.sql
-
-02\_CreateTables.sql
-
-03\_InsertDepartments.sql
-
-04\_InsertEmployees.sql
-
-05\_Queries.sql
-
-06\_Views.sql
-
-07\_StoredProcedures.sql
-
-```
-
-
-
-\### 3. Start the backend
-
-
-
-Open a terminal:
-
-
-
-```bash
-
+```powershell
 cd backend
-
-npm install
-
-node server.js
-
+npm.cmd install
+npm.cmd start
 ```
 
+The API listens at `http://localhost:5000`. Check the database connection at `http://localhost:5000/api/health`.
 
+### 3. Start the frontend
 
-The API will run at:
+In a second terminal:
 
-
-
-```text
-
-http://localhost:5000
-
-```
-
-
-
-\### 4. Start the frontend
-
-
-
-Open another terminal:
-
-
-
-```bash
-
+```powershell
 cd frontend
-
-npm install
-
-npm run dev
-
+npm.cmd install
+npm.cmd run dev
 ```
 
+Open the Vite URL shown in the terminal. The frontend uses `http://localhost:5000/api` by default. Set `VITE_API_URL` before starting Vite to use another API URL. If the frontend runs from an origin other than `http://localhost:5173` or `http://localhost:5174`, set `CORS_ORIGIN` on the backend to a comma-separated list of allowed origins.
 
+## Database setup
 
-Then open the local Vite URL shown in the terminal.
+The app is designed to use the existing `EmployeeManagementDB`. **Do not rerun the setup or sample-data scripts against a populated database.** The insert scripts are not idempotent.
 
+For a new, empty database only, the initial setup scripts are:
 
+1. `database/01_CreateDatabase.sql`
+2. `database/02_CreateTables.sql`
+3. `database/03_InsertDepartments.sql`
+4. `database/04_InsertEmployees.sql`
 
-\## API Connection
+`05_Queries.sql` contains example queries. `06_Views.sql` creates a view. `07_StoredProcedures.sql` creates procedures and also includes executable examples that insert, update, and delete records; review it carefully before running it.
 
+## API reference
 
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Check SQL Server connectivity |
+| `GET` | `/api/dashboard` | Workforce totals, department counts, and recent hires |
+| `GET` | `/api/employees` | Search, filter, sort, and paginate employees |
+| `GET` | `/api/employees/:id` | Get an employee profile |
+| `POST` | `/api/employees` | Create an employee |
+| `PUT` | `/api/employees/:id` | Update an employee |
+| `DELETE` | `/api/employees/:id` | Delete an employee |
+| `GET` | `/api/positions` | List job titles for directory filters |
+| `GET` | `/api/departments` | List departments and employee counts |
+| `POST` | `/api/departments` | Create a department |
+| `PUT` | `/api/departments/:id` | Rename a department |
+| `DELETE` | `/api/departments/:id` | Delete an unused department |
 
-The backend connects to SQL Server using Windows Authentication through `msnodesqlv8`.
+Employee listing supports `search`, `departmentId`, `position`, `status`, `sort`, `direction`, `page`, and `pageSize`. Department deletion returns a conflict if employees are still assigned.
 
+## Development checks
 
-
-The database configuration is located in:
-
-
-
-```text
-
-backend/db.js
-
+```powershell
+cd frontend
+npm.cmd run build
+npm.cmd run lint
+cd ../backend
+npm.cmd run check
 ```
 
+These checks do not require SQL Server. Live API requests do.
 
+## Current scope
 
-\## Future Improvements
-
-
-
-Possible future additions include:
-
-
-
-\* Employee profile photos
-
-\* Authentication and login
-
-\* Role-based access
-
-\* Department management
-
-\* Employee statistics
-
-\* Pagination
-
-\* Better form validation
-
-\* Deployment to a cloud platform
-
-
-
-\## Author
-
-
-
-\*\*Lydia Abebe\*\*
-
-
-
-Software Engineering Student
-
-
-
-GitHub: \[LydiaAbebe-git](https://github.com/LydiaAbebe-git)
-
-
-
+The existing database has no user accounts, roles, or audit-event tables. This application does not provide sign-in or role-based access, and its recent activity view reflects recent hires. Add authentication and an audit trail before using it for a broader or externally accessible deployment.

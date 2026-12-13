@@ -1,119 +1,21 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../lib/api';
 
 function AddEmployee() {
-  const navigate = useNavigate();
-
-  const [employee, setEmployee] = useState({
-    name: '',
-    email: '',
-    department: '',
-    position: '',
-  });
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setEmployee({
-      ...employee,
-      [name]: value,
-    });
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    try {
-      const response = await fetch('http://localhost:5000/api/employees', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(employee),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        alert(data.message || 'Failed to add employee');
-        return;
-      }
-
-      alert(data.message || 'Employee added successfully!');
-
-      navigate('/employees');
-
-    } catch (error) {
-      console.error('Error adding employee:', error);
-      alert('Cannot connect to the server. Make sure the backend is running.');
-    }
-  };
-
-  return (
-    <div className="add-employee-page">
-      <h1>Add Employee</h1>
-      <p>Create a new employee record.</p>
-
-      <form className="employee-form" onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label>Full Name</label>
-
-          <input
-            type="text"
-            name="name"
-            placeholder="Enter employee name"
-            value={employee.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Email</label>
-
-          <input
-            type="email"
-            name="email"
-            placeholder="Enter employee email"
-            value={employee.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Department</label>
-
-          <select
-            name="department"
-            value={employee.department}
-            onChange={handleChange}
-            required
-          >
-            <option value="">Select department</option>
-            <option value="IT">IT</option>
-            <option value="Human Resources">Human Resources</option>
-            <option value="Finance">Finance</option>
-          </select>
-        </div>
-
-        <div className="form-group">
-          <label>Position</label>
-
-          <input
-            type="text"
-            name="position"
-            placeholder="Enter position"
-            value={employee.position}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <button type="submit">Add Employee</button>
-      </form>
-    </div>
-  );
+  const navigate = useNavigate(); const [departments, setDepartments] = useState([]); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState('');
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', departmentID: '', position: '', hireDate: new Date().toISOString().slice(0, 10), status: 'Active' });
+  useEffect(() => { api('/departments').then(setDepartments).catch((e) => setError(e.message)).finally(() => setLoading(false)); }, []);
+  const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  const submit = async (event) => { event.preventDefault(); setSaving(true); setError(''); try { await api('/employees', { method: 'POST', body: JSON.stringify({ ...form, departmentID: Number(form.departmentID) }) }); navigate('/employees', { state: { notice: 'Employee added successfully.' } }); } catch (e) { setError(e.message); } finally { setSaving(false); } };
+  return <div className="form-page page-enter"><div className="breadcrumb"><Link to="/employees">People</Link><span>›</span><span>Add employee</span></div><section className="page-intro form-intro"><div><span className="eyebrow blue-text">GROW YOUR TEAM</span><h2>Add a teammate</h2><p>Start with the essentials. You can update their details any time.</p></div></section>
+    {error && <div className="alert alert-error">{error}<button onClick={() => setError('')} aria-label="Dismiss">×</button></div>}
+    <form className="form-card" onSubmit={submit}><div className="form-card-heading"><span className="form-step">01</span><div><h3>Personal information</h3><p>Basic details to identify and contact this employee.</p></div></div>
+      <div className="form-grid"><label className="form-field"><span>First name <b>*</b></span><input autoFocus name="firstName" value={form.firstName} onChange={change} placeholder="e.g. Jordan" maxLength="50" required/></label><label className="form-field"><span>Last name <b>*</b></span><input name="lastName" value={form.lastName} onChange={change} placeholder="e.g. Lee" maxLength="50" required/></label><label className="form-field form-span"><span>Work email <b>*</b></span><input type="email" name="email" value={form.email} onChange={change} placeholder="jordan.lee@company.com" maxLength="100" required/><small>Use a unique email address for this employee.</small></label></div>
+      <div className="form-divider"/><div className="form-card-heading"><span className="form-step">02</span><div><h3>Role &amp; employment</h3><p>Place this employee in the right team.</p></div></div>
+      <div className="form-grid"><label className="form-field"><span>Department <b>*</b></span><select name="departmentID" value={form.departmentID} onChange={change} required disabled={loading}><option value="">{loading ? 'Loading departments…' : 'Select a department'}</option>{departments.map((d) => <option key={d.DepartmentID} value={d.DepartmentID}>{d.DepartmentName}</option>)}</select>{!loading && !departments.length && <small><Link to="/departments">Create a department first</Link></small>}</label><label className="form-field"><span>Job title <b>*</b></span><input name="position" value={form.position} onChange={change} placeholder="e.g. Product Designer" maxLength="100" required/></label><label className="form-field"><span>Start date <b>*</b></span><input type="date" name="hireDate" value={form.hireDate} onChange={change} required/></label><label className="form-field"><span>Employment status</span><select name="status" value={form.status} onChange={change}><option>Active</option><option>Inactive</option></select></label></div>
+      <div className="form-actions"><span><b>*</b> Required fields</span><div><Link to="/employees" className="button button-quiet">Cancel</Link><button type="submit" className="button button-primary" disabled={saving || loading || !departments.length}>{saving ? <><span className="button-spinner"/> Saving…</> : 'Add employee'}</button></div></div>
+    </form>
+  </div>;
 }
-
 export default AddEmployee;
